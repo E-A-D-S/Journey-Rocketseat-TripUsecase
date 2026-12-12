@@ -1,0 +1,23 @@
+# Perfis de publicação (Azure/Web Deploy) guardam IDs da assinatura e senha cifrada
+*.pubxml
+*.pubxml.user
+*.PublishSettings
+Properties/ServiceDependencies/**/*.json.user
+*.json.user
+
+# Configuração local e segredos
+.env
+.env.*
+appsettings.*.local.json
+secrets.json
+
+# Saída de build e arquivos locais do Visual Studio
+bin/
+obj/
+.vs/
+*.user
+
+# Bancos SQLite locais
+*.db
+*.db-shm
+*.db-wal
