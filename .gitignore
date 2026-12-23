@@ -21,3 +21,14 @@ obj/
 *.db
 *.db-shm
 *.db-wal
+
+# Restos de publicação (Web Deploy) e arquivos enviados
+*.zip
+*.Parameters.xml
+*.SetParameters.xml
+*.SourceManifest.xml
+*.deploy.cmd
+*.deploy-readme.txt
+*.arm.json
+serviceDependencies*.json
+Storage/

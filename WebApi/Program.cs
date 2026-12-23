@@ -16,9 +16,9 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using WebApi.Application.Mapping;
 using WebApi.Application.Swagger;
 using WebApi.Domain.Repositories;
+using WebApi.Domain.Model.EmployeeAggregate;
 using WebApi.Infraestrutura;
 using WebApi.Infraestrutura.Repositories;
 
@@ -27,15 +27,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Configurando a conexão com o banco de dados SQLite
 builder.Services.AddDbContext<ConnectionContext>(options =>
-    options.UseSqlite("Data Source=ConnectionContext.db"));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=ConnectionContext.db"));
 
 // Registrando a implementação de IPersonRepository
 builder.Services.AddScoped<IPersonRepository, PersonRepository>();
+builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
 // Configuração da autenticação JWT
 var key = Encoding.ASCII.GetBytes(WebApi.Key.Secret);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer("v2", options =>
+    .AddJwtBearer(options =>
     {
         options.RequireHttpsMetadata = false;
         options.SaveToken = true;
@@ -99,18 +100,11 @@ builder.Services.AddSwaggerGen(c =>
 
 // Adicionando serviços
 builder.Services.AddControllers();
-builder.Services.AddAutoMapper(typeof(DomainToDTOMapping));
 
-// Configuração do CORS
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-    {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
-});
+// CORS: somente as origens listadas em Cors__Origins__0, Cors__Origins__1... (vazio = nenhuma)
+var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(origins).AllowAnyMethod().AllowAnyHeader()));
 
 var app = builder.Build();
 var versionDescriptionProvider = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
@@ -132,19 +126,17 @@ else
     app.UseExceptionHandler("/error");
 }
 
-app.UseSwaggerUI(options =>
-{
-    options.SwaggerEndpoint("/swagger/v2/swagger.json", "Web API - V2");
-});
-
-app.UseCors("MyPolicy");
 app.UseHttpsRedirection();
 app.UseRouting();
-app.UseAuthorization();
+app.UseCors();
 app.UseAuthentication();
+app.UseAuthorization();
 app.UseEndpoints(endpoints =>
 {
     endpoints.MapControllers();
 });
 
 app.Run();
+
+// Permite que os testes subam a API.
+public partial class Program { }

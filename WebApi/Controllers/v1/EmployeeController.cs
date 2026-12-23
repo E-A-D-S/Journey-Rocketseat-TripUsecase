@@ -1,6 +1,6 @@
-﻿using AutoMapper;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Application.Mapping;
 using WebApi.Application.ViewModel;
 using WebApi.Domain.DTOs;
 using WebApi.Domain.Model.EmployeeAggregate;
@@ -18,19 +18,16 @@ namespace WebApi.Controllers.v1
     {
         private readonly IEmployeeRepository _employeeRepository;
         private readonly ILogger<EmployeeController> _logger;
-        private readonly IMapper _mapper;
 
         /// <summary>
         /// Inicializa uma nova instância de <see cref="EmployeeController"/>.
         /// </summary>
         /// <param name="employeeRepository">O repositório de funcionários.</param>
         /// <param name="logger">O logger.</param>
-        /// <param name="mapper">O mapeador.</param>
-        public EmployeeController(IEmployeeRepository employeeRepository, ILogger<EmployeeController> logger, IMapper mapper)
+        public EmployeeController(IEmployeeRepository employeeRepository, ILogger<EmployeeController> logger)
         {
             _employeeRepository = employeeRepository ?? throw new ArgumentNullException(nameof(employeeRepository));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
 
         /// <summary>
@@ -43,9 +40,15 @@ namespace WebApi.Controllers.v1
         public IActionResult Add([FromForm] EmployeeViewModel employeeView)
         {
 
-            var filePath = Path.Combine("Storage", employeeView.Photo.FileName);
+            // Do nome enviado só se aproveita a extensão: o arquivo é gravado com nome gerado aqui.
+            var extension = Path.GetExtension(Path.GetFileName(employeeView.Photo.FileName)).ToLowerInvariant();
+            if (extension is not (".png" or ".jpg" or ".jpeg"))
+                return BadRequest("Envie uma imagem .png ou .jpg.");
 
-            using Stream fileStream = new FileStream(filePath, FileMode.Create);
+            Directory.CreateDirectory("Storage");
+            var filePath = Path.Combine("Storage", $"{Guid.NewGuid():N}{extension}");
+
+            using Stream fileStream = new FileStream(filePath, FileMode.CreateNew);
             employeeView.Photo.CopyTo(fileStream);
 
             var employee = new Employee(employeeView.Name, employeeView.Age, filePath);
@@ -67,9 +70,13 @@ namespace WebApi.Controllers.v1
         {
             var employee = _employeeRepository.Get(id);
 
-            var dataBytes = System.IO.File.ReadAllBytes(employee.photo);
+            if (employee?.photo is null || !System.IO.File.Exists(employee.photo))
+                return NotFound();
 
-            return File(dataBytes, "image/png");
+            var dataBytes = System.IO.File.ReadAllBytes(employee.photo);
+            var contentType = employee.photo.EndsWith(".png") ? "image/png" : "image/jpeg";
+
+            return File(dataBytes, contentType);
         }
 
         /// <summary>
@@ -100,9 +107,10 @@ namespace WebApi.Controllers.v1
         {
             var employess = _employeeRepository.Get(id);
 
-            var employeesDTOS = _mapper.Map<EmployeeDTO>(employess);
+            if (employess is null)
+                return NotFound();
 
-            return Ok(employeesDTOS);
+            return Ok(employess.ToDTO());
         }
     }
 }

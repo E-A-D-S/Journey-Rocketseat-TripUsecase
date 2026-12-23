@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using WebApi.Application.ViewModel;
 using WebApi.Domain.Model.PersonAggregate;
 using WebApi.Domain.Repositories;
@@ -31,6 +32,7 @@ namespace WebApi.Controllers.v1
         /// </summary>
         /// <param name="personView">Os dados da pessoa a serem adicionados.</param>
         /// <returns>O resultado da operação.</returns>
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> Add([FromBody] PersonViewModel personView)
         {
@@ -74,6 +76,7 @@ namespace WebApi.Controllers.v1
         /// <param name="id">O ID da pessoa a ser atualizada.</param>
         /// <param name="personView">Os novos dados da pessoa.</param>
         /// <returns>O resultado da operação.</returns>
+        [Authorize]
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] PersonViewModel personView)
         {
@@ -96,6 +99,7 @@ namespace WebApi.Controllers.v1
         /// </summary>
         /// <param name="id">O ID da pessoa a ser excluída.</param>
         /// <returns>O resultado da operação.</returns>
+        [Authorize]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

@@ -1,22 +1,21 @@
-﻿using AutoMapper;
-using WebApi.Domain.DTOs;
+﻿using WebApi.Domain.DTOs;
 using WebApi.Domain.Model.EmployeeAggregate;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace WebApi.Application.Mapping
 {
     /// <summary>
-    /// Mapeamento de classes de domínio para DTOs.
+    /// Conversão de classes de domínio para DTOs.
     /// </summary>
-    public class DomainToDTOMapping : Profile
+    public static class DomainToDTOMapping
     {
         /// <summary>
-        /// Inicializa um novo instância de <see cref="DomainToDTOMapping"/>.
+        /// Converte um funcionário no DTO devolvido pela API.
         /// </summary>
-        public DomainToDTOMapping()
+        public static EmployeeDTO ToDTO(this Employee employee) => new()
         {
-            CreateMap<Employee, EmployeeDTO>()
-                .ForMember(dest => dest.NameEmployee, m => m.MapFrom(orig => orig.name));
-        }
+            Id = employee.id,
+            NameEmployee = employee.name,
+            Photo = employee.photo
+        };
     }
 }
